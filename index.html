@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AR Shirt Try-On</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- AR.js for AR capabilities -->
+    <script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+    <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+    <!-- TensorFlow.js for body tracking -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/posenet"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-gradient-to-b from-black via-gray-900 to-black text-gray-100 font-sans">
+    <div id="app" class="min-h-screen flex flex-col">
+        <!-- Header -->
+        <header class="bg-transparent backdrop-blur-md border-b border-gray-800 p-4">
+            <div class="container mx-auto flex justify-between items-center">
+                <h1 class="text-2xl font-extrabold tracking-wider neon-text">AR Shirt Try-On</h1>
+                <button id="helpBtn" class="px-4 py-2 rounded-lg border border-gray-700 bg-gray-800/60 hover:bg-gray-700/60 transition-all duration-300">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-grow container mx-auto p-4">
+            <!-- App Steps Indicator -->
+            <div class="mb-8">
+                <div class="flex items-center justify-between">
+                    <div class="step-item active" data-step="capture">
+                        <div class="step-circle">1</div>
+                        <div class="step-text">Capture Shirt</div>
+                    </div>
+                    <div class="step-connector"></div>
+                    <div class="step-item" data-step="confirm">
+                        <div class="step-circle">2</div>
+                        <div class="step-text">Confirm Selection</div>
+                    </div>
+                    <div class="step-connector"></div>
+                    <div class="step-item" data-step="try-on">
+                        <div class="step-circle">3</div>
+                        <div class="step-text">Try On</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 1: Shirt Capture Section -->
+            <section id="capture-section" class="app-section active">
+                <div class="glass-card rounded-xl overflow-hidden">
+                    <div class="p-4 bg-transparent border-b border-gray-800 text-gray-200">
+                        <h2 class="text-xl font-semibold">Capture Your Shirt</h2>
+                    </div>
+                    <div class="relative">
+                        <!-- Camera Feed Container -->
+                        <div id="capture-camera-container" class="w-full max-w-5xl mx-auto aspect-video bg-black relative">
+                            <video id="capture-camera-feed" class="w-full h-full object-cover" autoplay playsinline></video>
+                            <div class="shirt-guide-overlay absolute inset-0 pointer-events-none">
+                                <div class="shirt-outline"></div>
+                                <p class="text-center text-white bg-black bg-opacity-50 p-2 absolute bottom-0 w-full">
+                                    Position the shirt within the outline and take a photo
+                                </p>
+                            </div>
+                            <div id="loading-indicator" class="hidden absolute inset-0 flex items-center justify-center bg-black bg-opacity-50 text-white">
+                                <div class="text-center">
+                                    <svg class="animate-spin h-10 w-10 mx-auto mb-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                    <p>Loading camera...</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Camera Controls -->
+                        <div class="p-4 bg-gray-900/60 border-t border-gray-800 flex justify-between items-center">
+                            <button id="capture-camera-toggle" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg">
+                                Turn Off Camera
+                            </button>
+                            <button id="capture-shirt-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg flex items-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+                                Capture Shirt
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Sample Shirts (Alternative) -->
+                <div class="mt-6">
+                    <h3 class="text-lg font-medium mb-3 text-gray-200">Or select from samples:</h3>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="sample-shirt-item" data-shirt="assets/images/shirt-white.png">
+                            <img src="assets/images/shirt-white.png" alt="White Shirt" class="w-full h-40 object-contain bg-gray-800 rounded-lg">
+                            <p class="text-center mt-2 text-gray-300">White Shirt</p>
+                        </div>
+                        <div class="sample-shirt-item" data-shirt="assets/images/shirt-blue.png">
+                            <img src="assets/images/shirt-blue.png" alt="Blue Shirt" class="w-full h-40 object-contain bg-gray-200 rounded-lg">
+                            <p class="text-center mt-2">Blue Shirt</p>
+                        </div>
+                        <div class="sample-shirt-item" data-shirt="assets/images/shirt-black.png">
+                            <img src="assets/images/shirt-black.png" alt="Black Shirt" class="w-full h-40 object-contain bg-gray-200 rounded-lg">
+                            <p class="text-center mt-2">Black Shirt</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Step 2: Shirt Confirmation Section -->
+            <section id="confirm-section" class="app-section hidden fade-in">
+                <div class="glass-card rounded-xl overflow-hidden">
+                    <div class="p-4 bg-transparent border-b border-gray-800 text-gray-200">
+                        <h2 class="text-xl font-semibold">Confirm Your Shirt</h2>
+                    </div>
+                    <div class="p-6">
+                        <div class="flex flex-col md:flex-row gap-6">
+                            <div class="w-full md:w-1/2">
+                                <div class="bg-gray-900 rounded-lg p-2 h-64 flex items-center justify-center border border-gray-800">
+                                    <img id="captured-shirt-preview" src="" alt="Captured Shirt" class="max-w-full max-h-full object-contain">
+                                </div>
+                            </div>
+                            <div class="w-full md:w-1/2">
+                                <h3 class="text-lg font-medium mb-4 text-gray-200">Shirt Details</h3>
+                                <div class="space-y-4">
+                                    <div>
+                                        <label for="shirt-name" class="block text-sm font-medium text-gray-400">Name (Optional)</label>
+                                        <input type="text" id="shirt-name" class="mt-1 block w-full rounded-md bg-gray-900 border-gray-700 text-gray-200 shadow-sm focus:border-cyan-400 focus:ring-fuchsia-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-400">Shirt Type</label>
+                                        <div class="mt-1 flex space-x-4">
+                                            <label class="inline-flex items-center text-gray-300">
+                                                <input type="radio" name="shirt-type" value="t-shirt" checked class="accent-fuchsia-500">
+                                                <span class="ml-2">T-Shirt</span>
+                                            </label>
+                                            <label class="inline-flex items-center">
+                                                <input type="radio" name="shirt-type" value="formal" class="text-blue-600">
+                                                <span class="ml-2">Formal</span>
+                                            </label>
+                                            <label class="inline-flex items-center">
+                                                <input type="radio" name="shirt-type" value="other" class="text-blue-600">
+                                                <span class="ml-2">Other</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-8 flex justify-between">
+                            <button id="back-to-capture" class="btn-secondary px-4 py-2 rounded-lg">
+                                Back
+                            </button>
+                            <button id="confirm-shirt" class="btn-primary px-6 py-2 rounded-lg">
+                                Confirm & Continue
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Step 3: Try-On Section -->
+            <section id="try-on-section" class="app-section hidden">
+                <div class="glass-card rounded-xl overflow-hidden">
+                    <div class="p-4 bg-transparent border-b border-gray-800 text-gray-200">
+                        <h2 class="text-xl font-semibold">Try On Your Shirt</h2>
+                    </div>
+                    <div class="relative">
+                        <!-- Camera Feed Container -->
+                        <div id="try-on-camera-container" class="w-full max-w-5xl mx-auto aspect-video bg-black relative">
+                            <video id="try-on-camera-feed" class="w-full h-full object-cover" autoplay playsinline></video>
+                            <canvas id="pose-canvas" class="absolute top-0 left-0 w-full h-full pointer-events-none"></canvas>
+                            <div id="shirt-overlay" class="absolute top-0 left-0 w-full h-full pointer-events-none"></div>
+                            <div id="try-on-loading" class="hidden absolute inset-0 flex items-center justify-center bg-black bg-opacity-50 text-white">
+                                <div class="text-center">
+                                    <svg class="animate-spin h-10 w-10 mx-auto mb-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                    <p>Initializing body tracking...</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Camera Controls -->
+                        <div class="p-4 bg-gray-900/60 border-t border-gray-800 flex justify-between items-center">
+                            <button id="toggle-tryon-camera" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg">
+                                Turn Off Camera
+                            </button>
+                            <button id="take-screenshot-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+                                Take Screenshot
+                            </button>
+                            <div class="flex space-x-2">
+                                <button id="flip-camera" class="bg-gray-600 hover:bg-gray-700 text-white p-2 rounded-lg">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                                    </svg>
+                                </button>
+                                <button id="choose-different-shirt" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-2 rounded-lg text-sm">
+                                    Change Shirt
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Size Chart Section -->
+                <section id="size-chart-section" class="mt-8">
+                    <div class="glass-card rounded-xl overflow-hidden">
+                        <div class="p-4 bg-transparent border-b border-gray-800 text-gray-200 flex justify-between items-center">
+                            <h2 class="text-xl font-semibold">Size Chart</h2>
+                            <button id="toggle-size-chart" class="btn-primary px-3 py-1 rounded text-sm">
+                                Show Chart
+                            </button>
+                        </div>
+                        <div id="size-chart-content" class="hidden p-4">
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-800">
+                                    <thead class="bg-transparent">
+                                        <tr>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Size</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Chest (in)</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Length (in)</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Shoulder (in)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-transparent divide-y divide-gray-800">
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap">S</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">36-38</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">28</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">17</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap">M</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">39-41</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">29</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">18</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap">L</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">42-44</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">30</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">19</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap">XL</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">45-47</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">31</td>
+                                            <td class="px-6 py-4 whitespace-nowrap">20</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-transparent border-t border-gray-800 text-gray-400 p-4">
+            <div class="container mx-auto text-center">
+                <p>&copy; 2023 AR Shirt Try-On. All rights reserved.</p>
+            </div>
+        </footer>
+
+        <!-- Modal for Help -->
+        <div id="help-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+            <div class="glass-card rounded-lg max-w-md w-full p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">How to Use</h3>
+                    <button id="close-help" class="text-gray-500 hover:text-gray-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="space-y-4">
+                    <p><strong>1.</strong> Allow camera access when prompted.</p>
+                    <p><strong>2.</strong> Position yourself in the camera view.</p>
+                    <p><strong>3.</strong> Use the controls to adjust the shirt position and size.</p>
+                    <p><strong>4.</strong> Click the capture button to take a screenshot.</p>
+                    <p><strong>5.</strong> Check the size chart to find your perfect fit.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom JavaScript -->
+    <script src="js/camera.js"></script>
+    <script src="js/shirt-overlay.js"></script>
+    <script src="js/ui-controls.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

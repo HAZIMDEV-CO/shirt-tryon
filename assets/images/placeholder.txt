@@ -1,0 +1,5 @@
+This directory will contain shirt images for the application.
+Sample images needed:
+- shirt-white.png
+- shirt-blue.png
+- shirt-black.png

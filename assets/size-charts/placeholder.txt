@@ -1,0 +1,1 @@
+This directory will contain size chart data and images.
